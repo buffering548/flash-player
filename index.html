@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash Player（Ruffle・日本語対応）</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: "Noto Sans JP", system-ui, sans-serif;
+    background: #111; color: #eee;
+  }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  label.btn, button {
+    display: inline-block; padding: 10px 14px; border-radius: 8px;
+    background: #2d6cdf; color: #fff; border: none; font-size: 15px; cursor: pointer;
+  }
+  input[type=file] { display: none; }
+  #status { font-size: 13px; color: #aaa; margin-bottom: 8px; min-height: 1.2em; }
+  #container {
+    width: 100%; aspect-ratio: 4 / 3; background: #000;
+    border-radius: 8px; overflow: hidden;
+  }
+  #container ruffle-player, #container ruffle-object {
+    width: 100%; height: 100%; display: block;
+  }
+</style>
+
+<!-- Ruffleの設定（ruffle.jsより前に書く） -->
+<script>
+  window.RufflePlayer = window.RufflePlayer || {};
+  window.RufflePlayer.config = {
+    // 日本語フォント（ネットから自動で読み込むので、フォントファイルを置く必要なし）
+    fontSources: ["https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf"],
+    // Flashのデバイスフォントをすべて日本語フォントに割り当てる
+    defaultFonts: {
+      sans: ["Noto Sans JP"],
+      serif: ["Noto Sans JP"],
+      typewriter: ["Noto Sans JP"],
+      japaneseGothic: ["Noto Sans JP"],
+      japaneseGothicMono: ["Noto Sans JP"],
+      japaneseMincho: ["Noto Sans JP"]
+    },
+    autoplay: "on",
+    unmuteOverlay: "visible",
+    letterbox: "on",
+    publicPath: "https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.8.0/"
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.8.0/ruffle.js"></script>
+</head>
+<body>
+  <h1>Flash Player（日本語対応）</h1>
+
+  <div class="controls">
+    <label class="btn">
+      SWFファイルを選ぶ
+      <input type="file" id="fileInput" accept=".swf,application/x-shockwave-flash">
+    </label>
+    <button id="fullscreenBtn" type="button">全画面</button>
+  </div>
+
+  <div id="status">SWFファイルを選んでください。</div>
+  <div id="container"></div>
+
+<script>
+  const statusEl = document.getElementById("status");
+  const container = document.getElementById("container");
+  let player = null;
+
+  function getPlayer() {
+    if (player) return player;
+    const ruffle = window.RufflePlayer.newest();
+    player = ruffle.createPlayer();
+    container.appendChild(player);
+    return player;
+  }
+
+  // 新しいRuffleでは player.ruffle()、古いものでは player に load がある
+  function api(p) {
+    return typeof p.ruffle === "function" ? p.ruffle() : p;
+  }
+
+  // スマホ内のSWFファイルを読み込む
+  document.getElementById("fileInput").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    statusEl.textContent = "読み込み中: " + file.name;
+    try {
+      const data = new Uint8Array(await file.arrayBuffer());
+      await api(getPlayer()).load({ data, swfFileName: file.name });
+      statusEl.textContent = "再生中: " + file.name;
+    } catch (err) {
+      statusEl.textContent = "読み込みに失敗しました: " + err;
+    }
+  });
+
+  document.getElementById("fullscreenBtn").addEventListener("click", () => {
+    const el = player || container;
+    (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el);
+  });
+</script>
+</body>
+</html>
